@@ -14,6 +14,27 @@ namespace ChatGPTContext\Config;
 final class CategoryLoader
 {
     /**
+     * Slugs are used verbatim to build output filenames (e.g. "{slug}.json",
+     * "context-{slug}.md"). Restricting them to lowercase kebab-case prevents
+     * directory separators or ".." segments from ever reaching the filesystem —
+     * relevant because slugs can originate from LLM-generated suggestions
+     * (see ExploreCommand) rather than only from manual edits.
+     */
+    private const SLUG_PATTERN = '/^[a-z0-9]+(-[a-z0-9]+)*$/';
+    private const SLUG_MAX_LENGTH = 64;
+
+    /**
+     * Return true if the slug is safe to use as a filename component:
+     * lowercase kebab-case, ASCII alphanumerics and hyphens only.
+     */
+    public static function isValidSlug(string $slug): bool
+    {
+        return $slug !== ''
+            && mb_strlen($slug) <= self::SLUG_MAX_LENGTH
+            && preg_match(self::SLUG_PATTERN, $slug) === 1;
+    }
+
+    /**
      * Load categories from a JSON file.
      *
      * Returns an empty array if the file does not exist (callers handle
@@ -52,6 +73,12 @@ final class CategoryLoader
                     "categories.json entry #{$i} is missing required fields 'slug' and/or 'name'."
                     );
             }
+            if (!self::isValidSlug((string) $cat['slug'])) {
+                throw new \RuntimeException(
+                    "categories.json entry #{$i} has an invalid slug '{$cat['slug']}' — "
+                    . 'slugs must be lowercase kebab-case (letters, digits, hyphens only).'
+                    );
+            }
             // Normalise optional fields so callers don't have to null-check
             $data[$i]['description'] = $cat['description'] ?? '';
             $data[$i]['keywords'] = $cat['keywords'] ?? [];
@@ -80,6 +107,12 @@ final class CategoryLoader
             $bySlug[$cat['slug']] = $cat;
         }
         foreach ($newCategories as $cat) {
+            if (!isset($cat['slug']) || !self::isValidSlug((string) $cat['slug'])) {
+                throw new \RuntimeException(
+                    "Refusing to save category with invalid slug '" . ($cat['slug'] ?? '') . "' — "
+                    . 'slugs must be lowercase kebab-case (letters, digits, hyphens only).'
+                    );
+            }
             $bySlug[$cat['slug']] = $cat;
         }
 
