@@ -352,3 +352,11 @@ Because the enhanced data is derived from the full message content (no truncatio
 ## Categories
 
 Categories are defined in your local `categories.json` file (not tracked by git). See `categories.json.example` for the schema. Use `./bin/ctx explore --free --apply` to let the LLM discover a starting taxonomy for you.
+
+## Security Notes
+
+This tool runs entirely on your own machine against your own conversation exports — there's no server component and no multi-user surface. Two properties of its design are worth being aware of:
+
+**Prompt injection in source conversations.** Every command that calls Ollama (`categorise`, `explore`, `enhance`, `ask`) feeds your conversation content — verbatim — into LLM prompts. If a conversation contains text that looks like instructions (e.g. you pasted a webpage, email, or document into ChatGPT that itself contained adversarial "ignore previous instructions"-style text), that text is indistinguishable from the rest of the conversation as far as the categorisation/summarisation model is concerned. A successfully injected prompt could influence the categories, tags, summary, or key facts the LLM produces for that conversation. Because the whole point of this tool is to package that output for consumption by *another* LLM (e.g. pasting an exported context file into Claude), an injection that survives into a summary or tag could propagate further downstream. Review `explore --apply` suggestions and exported summaries before trusting them blindly, especially for conversations built from pasted external content.
+
+**`--debug` logs raw conversation excerpts.** `categorise --debug` (writes to STDERR) and `explore`'s internal batch-failure logging (writes to PHP's `error_log`) both print up to ~1500 characters of the raw LLM response when a batch fails to parse. Since the LLM's response is derived from your conversation content, this means debug output — and potentially your system's PHP error log — can contain excerpts of your private conversations. Keep this in mind if your PHP error log is shared, centrally collected, or otherwise less private than your local filesystem.
