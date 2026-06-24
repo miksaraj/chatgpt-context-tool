@@ -154,7 +154,7 @@ final class ExploreCommand extends Command
 			$suggestions = $this->exploreBatch($ollama, $batch, $existingList, $freeMode, $maxChars);
 			foreach ($suggestions as $suggestion) {
 				$slug = $suggestion['slug'] ?? '';
-				if ($slug === '' || (!$freeMode && in_array($slug, $existingSlugs, true))) {
+				if (!CategoryLoader::isValidSlug($slug) || (!$freeMode && in_array($slug, $existingSlugs, true))) {
 					continue;
 				}
 
@@ -226,7 +226,7 @@ final class ExploreCommand extends Command
 		$allSuggestions = [];
 		foreach ($reportData['discovered_categories'] ?? [] as $cat) {
 			$slug = $cat['slug'] ?? '';
-			if ($slug !== '') {
+			if (CategoryLoader::isValidSlug($slug)) {
 				$allSuggestions[$slug] = $cat + ['count' => $cat['count'] ?? 1];
 			}
 		}
@@ -376,7 +376,7 @@ final class ExploreCommand extends Command
 		$bySlug = [];
 		foreach ($data['discovered_categories'] ?? [] as $cat) {
 			$slug = $cat['slug'] ?? '';
-			if ($slug !== '') {
+			if (CategoryLoader::isValidSlug($slug)) {
 				$bySlug[$slug] = $cat + ['count' => $cat['count'] ?? 1];
 			}
 		}
