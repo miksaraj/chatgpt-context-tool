@@ -7,3 +7,4 @@ categories.json
 *.cache
 /.idea/
 .DS_Store
+.auto-profile.json
