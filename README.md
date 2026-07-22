@@ -71,6 +71,41 @@ The `transcribe` command is a standalone utility (no prior workflow steps needed
 
 > **Tip:** Every command that takes a conversations export accepts either a single `conversations.json` file **or** a directory path — when a directory is given, all `*.json` files inside are merged and deduplicated automatically. The examples throughout this section show both forms interchangeably.
 
+### Run everything at once with `auto`
+
+If you want to run the full pipeline in one go, use `auto`. It opens a short setup wizard the first time, then chains parse → explore → categorise → export → enhance automatically:
+
+```bash
+# Full run — wizard fires on first use, saved profile reused on subsequent runs
+./bin/ctx auto input/
+
+# Resume from a specific stage (e.g. after tweaking categories)
+./bin/ctx auto input/ --from categorise
+
+# Run only up to a specific stage
+./bin/ctx auto input/ --to export
+
+# Skip the wizard and use an explicit saved profile
+./bin/ctx auto input/ --profile my-profile.json
+
+# Pass --apply to explore (interactive category review at that stage)
+./bin/ctx auto input/ --auto-apply
+
+# Auto-accept enhance state-update prompts
+./bin/ctx auto input/ --yes
+
+# Reprocess everything from scratch
+./bin/ctx auto input/ --reset
+```
+
+**Wizard screens:**
+
+1. **Stage selection** — choose which stages to include (multi-select).
+2. **Model selection** — for each LLM stage (explore, categorise, enhance), pick from your available Ollama models. The wizard annotates each model with a role label (fastest / balanced / best reasoning) and pre-selects a sensible default per stage.
+3. **Tuning parameters** — batch size, max chars, and max output tokens per LLM stage, with conservative defaults pre-filled for reasoning models (deepseek, qwen, etc.). Press Enter to accept a default.
+
+Wizard answers are saved to `output/.auto-profile.json` (gitignored). The next `auto` run asks whether to reuse the saved profile, so you only go through the wizard once per project setup.
+
 ### 1. Parse the export
 
 ```bash
@@ -316,6 +351,7 @@ output/
 ├── parsed-index.json                # Raw parse results
 ├── category-discovery.json          # Explore results (discovered categories)
 ├── .ctx-state.json                  # Processing state (categorised + enhanced data)
+├── .auto-profile.json               # Saved auto-run wizard profile (auto command)
 ├── conversations/                   # Transcribed conversations (transcribe command)
 │   └── <title>.md
 ├── software-dev.json                # Category: JSON format
@@ -352,6 +388,32 @@ Because the enhanced data is derived from the full message content (no truncatio
 ## Categories
 
 Categories are defined in your local `categories.json` file (not tracked by git). See `categories.json.example` for the schema. Use `./bin/ctx explore --free --apply` to let the LLM discover a starting taxonomy for you.
+
+### Managing categories with `ctx category`
+
+Once you have a `categories.json`, use the `category` command to inspect and edit it without touching the file directly:
+
+```bash
+# List all categories (slug, name, description, keywords)
+./bin/ctx category list
+
+# Rename a slug — updates categories.json, .ctx-state.json, and output files
+./bin/ctx category rename old-slug new-slug
+
+# Replace a category's description
+./bin/ctx category describe software-dev "Programming, debugging, architecture, and CI/CD."
+
+# Interactive editor: change name, description, and keywords for a category
+./bin/ctx category edit software-dev
+
+# Add a new category (prompts for name, description, keywords)
+./bin/ctx category add new-slug "New Category Name"
+
+# Remove a category (warns if conversations in state still reference it)
+./bin/ctx category remove unused-slug
+```
+
+`rename` is the most impactful operation: it updates the slug in `categories.json`, migrates every conversation's `categories` array in `.ctx-state.json`, and renames any corresponding output files (`{slug}.json`, `{slug}.md`, `context-{slug}.md`, `enhanced-context-{slug}.md`) — all in one step.
 
 ## Security Notes
 
