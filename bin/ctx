@@ -18,9 +18,11 @@ use ChatGPTContext\Command\EnhanceCommand;
 use ChatGPTContext\Command\StatsCommand;
 use ChatGPTContext\Command\TranscribeCommand;
 use ChatGPTContext\Command\AskCommand;
+use ChatGPTContext\Command\AutoRunCommand;
+use ChatGPTContext\Command\CategoryCommand;
 use Symfony\Component\Console\Application;
 
-$app = new Application('ChatGPT Context Tool', '1.4.0');
+$app = new Application('ChatGPT Context Tool', '1.5.0');
 
 $app->add(new ParseCommand());
 $app->add(new TranscribeCommand());
@@ -31,5 +33,7 @@ $app->add(new ExportCommand());
 $app->add(new EnhanceCommand());
 $app->add(new AskCommand());
 $app->add(new StatsCommand());
+$app->add(new AutoRunCommand());
+$app->add(new CategoryCommand());
 
 $app->run();
